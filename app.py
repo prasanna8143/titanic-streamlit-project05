@@ -1,12 +1,28 @@
+import os
 import joblib
 import pandas as pd
+import seaborn as sns
 import streamlit as st
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
 
 st.set_page_config(page_title="Titanic Survival Predictor", page_icon="🚢")
 
 @st.cache_resource
 def load_model():
-    return joblib.load("titanic_model.joblib")
+    model_path = "titanic_model_v2.joblib"
+    if not os.path.exists(model_path):
+        df = sns.load_dataset("titanic")
+        features = ["pclass", "sex", "age", "sibsp", "parch", "fare"]
+        df = df[features + ["survived"]].dropna()
+        df["sex"] = df["sex"].map({"male": 0, "female": 1})
+        X = df[features]
+        y = df["survived"]
+        X_train, _, y_train, _ = train_test_split(X, y, test_size=0.2, random_state=42)
+        clf = DecisionTreeClassifier(max_depth=4, random_state=42)
+        clf.fit(X_train, y_train)
+        joblib.dump(clf, model_path)
+    return joblib.load(model_path)
 
 model = load_model()
 
